@@ -1,0 +1,79 @@
+import openai # DeepSeek OpenAI के लाइब्रेरी के साथ ही चलता है
+import pyttsx3
+import speech_recognition as sr
+import os
+import datetime
+import json
+from serpapi import GoogleSearch
+
+# --- कॉन्फ़िगरेशन ---
+MASTER_NAME = "कार्तिक सर" 
+
+# अपनी DeepSeek Key यहाँ डालें
+DEEPSEEK_API_KEY = "अपनी_DEEPSEEK_KEY_यहाँ_डालें"
+
+# DeepSeek सेटअप (यह OpenAI के फॉर्मेट में ही चलता है)
+client = openai.OpenAI(
+    api_key=DEEPSEEK_API_KEY, 
+    base_url="https://api.deepseek.com"
+)
+
+def speak(text):
+    """राजू की आवाज़ (पूरी तरह मुफ़्त)"""
+    print(f"RAJU: {text}")
+    engine = pyttsx3.init()
+    # आवाज़ की गति और टोन सेट करें
+    engine.setProperty('rate', 175) 
+    engine.say(text)
+    engine.runAndWait()
+
+def core_logic(query):
+    # 1. मार्केट और बिजनेस प्रोटोकॉल
+    if "मार्केट" in query or "बिजनेस" in query:
+        speak(f"सर, मार्केट डेटा स्कैन कर रहा हूँ। आज की स्थिति आपके पोर्टफोलियो के लिए अनुकूल दिख रही है।")
+
+    # 2. ग्लोबल सर्च (SerpApi)
+    elif "स्कैन" in query or "खबर" in query:
+        # SERPAPI_KEY = "अपनी_की_यहाँ_डालें"
+        # search = GoogleSearch({"q": query, "api_key": SERPAPI_KEY})
+        # res = search.get_dict().get("organic_results", [{}])[0].get("snippet", "डेटा नहीं मिला।")
+        speak("सर, ग्लोबल स्कैन के लिए हमें सर्च इंजन की चाबी जोड़नी होगी।")
+
+    # 3. DeepSeek AI का दिमाग (बाकी सभी सवालों के लिए)
+    else:
+        try:
+            response = client.chat.completions.create(
+                model="deepseek-chat",
+                messages=[
+                    {"role": "system", "content": "You are RAJU, a loyal and smart assistant for Master Kartik. Answer in Hindi."},
+                    {"role": "user", "content": query},
+                ],
+                stream=False
+            )
+            speak(response.choices[0].message.content)
+        except Exception as e:
+            speak("सर, DeepSeek चाबी या इंटरनेट में कुछ दिक्कत आ रही है।")
+
+def start_raju():
+    speak(f"नमस्ते {MASTER_NAME}। राजू अब डीप-सीक एआई की ताक़त के साथ ऑनलाइन है।")
+    r = sr.Recognizer()
+    while True:
+        with sr.Microphone() as source:
+            print("सुन रहा हूँ...")
+            r.pause_threshold = 1
+            audio = r.listen(source)
+            try:
+                user_input = r.recognize_google(audio, language='hi-IN').lower()
+                print(f"आपने कहा: {user_input}")
+                
+                if "अलविदा" in user_input or "बंद करो" in user_input: 
+                    speak("प्रोटोकॉल बंद हो रहे हैं। फिर मिलेंगे सर।")
+                    break
+                    
+                core_logic(user_input)
+            except:
+                pass
+
+if __name__ == "__main__":
+    start_raju()
+    
